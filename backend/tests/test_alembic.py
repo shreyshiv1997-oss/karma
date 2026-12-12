@@ -45,6 +45,11 @@ EXPECTED_TABLES = {
     "wallets",
     "worker_availability",
     "worker_profiles",
+    "video_projects",
+    "video_project_members",
+    "video_review_notes",
+    "video_project_assets",
+    "video_editor_profiles",
 }
 
 

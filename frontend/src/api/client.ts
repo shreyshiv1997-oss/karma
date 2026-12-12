@@ -168,8 +168,39 @@ export async function signOut(): Promise<boolean> {
 }
 
 export const get = <T>(path: string) => api<T>(path)
+
+export async function getBlob(path: string): Promise<Blob> {
+  const attemptBlob = () => {
+    const headers = new Headers()
+    if (accessToken) headers.set('Authorization', `Bearer ${accessToken}`)
+    return fetch(`${BASE}${path}`, { headers })
+  }
+  let res = await attemptBlob()
+  if (res.status === 401 && refreshToken && await refresh()) res = await attemptBlob()
+  if (res.status === 401) { setTokens(null); onAuthLoss?.() }
+  if (!res.ok) throw new ApiError(res.status, res.statusText || 'Could not load media')
+  return await res.blob()
+}
 export const post = <T>(path: string, body?: unknown) =>
   api<T>(path, { method: 'POST', body: body === undefined ? undefined : JSON.stringify(body) })
+
+/** Multipart upload: the browser must set the boundary, so do not attach JSON Content-Type. */
+export async function postForm<T>(path: string, body: FormData): Promise<T> {
+  const attemptForm = () => {
+    const headers = new Headers()
+    if (accessToken) headers.set('Authorization', `Bearer ${accessToken}`)
+    return fetch(`${BASE}${path}`, { method: 'POST', headers, body })
+  }
+  let res = await attemptForm()
+  if (res.status === 401 && refreshToken && await refresh()) res = await attemptForm()
+  if (res.status === 401) { setTokens(null); onAuthLoss?.() }
+  if (!res.ok) {
+    let detail = res.statusText
+    try { const payload = await res.json(); if (typeof payload?.detail === 'string') detail = payload.detail } catch { /* non-JSON error */ }
+    throw new ApiError(res.status, detail)
+  }
+  return await res.json() as T
+}
 export const patch = <T>(path: string, body?: unknown) =>
   api<T>(path, { method: 'PATCH', body: body === undefined ? undefined : JSON.stringify(body) })
 export const del = <T>(path: string) => api<T>(path, { method: 'DELETE' })

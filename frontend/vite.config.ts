@@ -13,12 +13,12 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'favicon-32.png', 'apple-touch-icon.png'],
       manifest: {
-        name: 'KARMA — thou art the work you do',
-        short_name: 'KARMA',
+        name: 'Cutroom by KARMA',
+        short_name: 'Cutroom',
         description:
-          'A trust-first labour marketplace and a social proof network sharing one identity and one reputation ledger.',
-        theme_color: '#0B0B0F',
-        background_color: '#0B0B0F',
+          'Find trusted video editors, collaborate in private project rooms, and review cuts together.',
+        theme_color: '#315D49',
+        background_color: '#F7F7F4',
         display: 'standalone',
         orientation: 'portrait',
         start_url: '/',

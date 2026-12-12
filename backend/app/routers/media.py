@@ -200,7 +200,9 @@ async def upload_media(
 @router.get("/objects/{object_id}", name="get_media_object")
 async def get_media_object(object_id: UUID, session: SessionDep) -> Response:
     row = await session.get(MediaObject, str(object_id))
-    if row is None or row.status != "ready":
+    if row is None or row.status != "ready" or row.purpose == "video_project":
+        # Project footage is private by default and is served only through the membership-checked
+        # video asset endpoint. Never expose it through the legacy public media URL.
         raise HTTPException(status_code=404, detail="Media object not found")
     try:
         stored = await object_storage.get(row.storage_key)
