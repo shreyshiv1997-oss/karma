@@ -97,6 +97,7 @@ class Settings(BaseSettings):
     # --- immutable media objects ---------------------------------------
     UPLOAD_DIR: str = "uploads"
     MAX_UPLOAD_SIZE_MB: int = Field(default=5, ge=1, le=50)
+    MAX_VIDEO_UPLOAD_SIZE_MB: int = Field(default=250, ge=1, le=2048)
     MEDIA_UPLOAD_LIMIT: int = Field(default=30, ge=1, le=1000)
     MEDIA_UPLOAD_WINDOW: int = Field(default=3600, ge=60, le=86_400)
     OBJECT_STORAGE_BACKEND: Literal["local", "s3"] = "local"

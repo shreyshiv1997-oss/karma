@@ -9,17 +9,9 @@ import { Book } from './routes/Book'
 import { Gigs } from './routes/Gigs'
 import { Karma } from './routes/Karma'
 import { Profile } from './routes/Profile'
-
-/**
- * The app shell: a mobile-first single column that becomes a two-pane layout
- * on desktop. Hash routing keeps deployment to a static host trivial.
- *
- * The header karma pill is live — it is the product's thesis, always one tap
- * from its own audit trail.
- */
+import { Studio } from './routes/Studio'
 
 type Route = 'feed' | 'book' | 'gigs' | 'karma' | 'profile'
-
 const NAV: { id: Route; label: string; glyph: string }[] = [
   { id: 'feed', label: 'Home', glyph: '⌂' },
   { id: 'book', label: 'Post a gig', glyph: '⟡' },
@@ -27,238 +19,48 @@ const NAV: { id: Route; label: string; glyph: string }[] = [
   { id: 'karma', label: 'Karma', glyph: '◐' },
   { id: 'profile', label: 'You', glyph: '◉' },
 ]
-
 function currentRoute(): Route {
   const hash = window.location.hash.replace(/^#\/?/, '').split('?')[0]
   return (NAV.find((n) => n.id === hash)?.id ?? 'feed') as Route
 }
 
-export function App() {
+/** Existing KARMA community app, retained at /karma. */
+function KarmaApp() {
   const { user, ready, load, logout } = useAuth()
   const [route, setRoute] = useState<Route>(currentRoute)
-
   useEffect(() => {
     void load()
-    // Native-only: chrome, splash and the hardware back button. The module is imported
-    // lazily so the web bundle never ships Capacitor plugins; in a browser tab IS_NATIVE is
-    // false and nothing extra is fetched.
     if (IS_NATIVE) void import('./native').then((m) => m.initNativeShell())
   }, [load])
-
   useEffect(() => {
     const onHash = () => setRoute(currentRoute())
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
-
-  // Hold the native splash until the first real paint, then let it go.
-  useEffect(() => {
-    if (ready && IS_NATIVE) void import('./native').then((m) => m.hideSplash())
-  }, [ready])
-
-  if (!ready) {
-    return (
-      <main style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center' }}>
-        <KarmaRing value={50} size={56} label="Loading" />
-      </main>
-    )
-  }
-
+  useEffect(() => { if (ready && IS_NATIVE) void import('./native').then((m) => m.hideSplash()) }, [ready])
+  if (!ready) return <main style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center' }}><KarmaRing value={50} size={56} label="Loading" /></main>
   if (!user) return <Auth />
+  return <div style={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column', maxWidth: 1080, margin: '0 auto', width: '100%' }}>
+    <a href="#main" className="sr-only" style={{ position: 'absolute' }} onFocus={(e) => { e.currentTarget.style.position = 'static'; e.currentTarget.style.padding = '12px' }} onBlur={(e) => { e.currentTarget.style.position = 'absolute' }}>Skip to content</a>
+    <OfflineBanner />
+    <header style={{ position: 'sticky', top: 0, paddingTop: 'env(safe-area-inset-top, 0px)', zIndex: 10, background: 'rgba(250,250,248,0.92)', backdropFilter: 'blur(8px)', borderBottom: '1px solid var(--line)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--s3)', padding: '10px var(--s4)', maxWidth: 'var(--max-w)', margin: '0 auto', width: '100%' }}>
+        <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 19, fontWeight: 700, letterSpacing: '-0.02em', flex: 1 }}>KARMA <a href="/" style={{ marginLeft: 10, font: '500 11px var(--font-body)', color: 'var(--text-muted)', textDecoration: 'none' }}>Cutroom studio ↗</a></h1>
+        <a href="#/karma" aria-label={`Your karma is ${user.karma} of 100. View your ledger.`} style={{ display: 'flex', alignItems: 'center', gap: 6, textDecoration: 'none' }}><KarmaRing value={user.karma} size={34} /></a>
+        <button type="button" onClick={logout} aria-label="Sign out" style={{ minHeight: 36, minWidth: 36, border: '1px solid var(--line-strong)', borderRadius: 'var(--r-input)', background: 'var(--surface)', cursor: 'pointer', fontSize: 14 }}>⎋</button>
+      </div>
+    </header>
+    <main id="main" style={{ flex: 1, padding: 'var(--s4)' }}>
+      {route === 'feed' && <Feed />}{route === 'book' && <Book />}{route === 'gigs' && <Gigs />}{route === 'karma' && <Karma />}{route === 'profile' && <Profile />}
+    </main>
+    <nav aria-label="Main navigation" style={{ position: 'sticky', bottom: 0, paddingBottom: 'env(safe-area-inset-bottom, 0px)', background: 'var(--surface)', borderTop: '1px solid var(--line)' }}><ul style={{ display: 'flex', justifyContent: 'space-around', alignItems: 'center', listStyle: 'none', padding: '4px var(--s3)', margin: 0, maxWidth: 'var(--max-w)', marginInline: 'auto' }}>
+      {NAV.map((item) => { const active = route === item.id, create = item.id === 'book'; return <li key={item.id} style={{ flex: create ? '0 0 auto' : 1 }}><a href={`#/${item.id}`} aria-current={active ? 'page' : undefined} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, minHeight: 48, minWidth: 48, padding: create ? 0 : '6px 4px', borderRadius: 'var(--r-input)', textDecoration: 'none', color: active ? 'var(--violet)' : 'var(--text-muted)', fontSize: 11, fontWeight: active ? 700 : 500 }}>{create ? <span aria-hidden="true" style={{ width: 46, height: 46, borderRadius: 'var(--r-pill)', background: active ? 'var(--violet-ink)' : 'var(--violet)', color: '#fff', display: 'grid', placeItems: 'center', fontSize: 22, fontWeight: 300, lineHeight: 1 }}>+</span> : <span aria-hidden="true" style={{ fontSize: 20, lineHeight: 1.2 }}>{item.glyph}</span>}{!create && <span>{item.label}</span>}{create && <span className="sr-only">{item.label}</span>}</a></li> })}
+    </ul></nav>
+  </div>
+}
 
-  return (
-    <div
-      style={{
-        minHeight: '100dvh',
-        display: 'flex',
-        flexDirection: 'column',
-        maxWidth: 1080,
-        margin: '0 auto',
-        width: '100%',
-      }}
-    >
-      <a
-        href="#main"
-        className="sr-only"
-        style={{ position: 'absolute' }}
-        onFocus={(e) => {
-          e.currentTarget.style.position = 'static'
-          e.currentTarget.style.padding = '12px'
-        }}
-        onBlur={(e) => {
-          e.currentTarget.style.position = 'absolute'
-        }}
-      >
-        Skip to content
-      </a>
-
-      <OfflineBanner />
-
-      {/* ── Header ────────────────────────────────────────────── */}
-      <header
-        style={{
-          position: 'sticky',
-          top: 0,
-          // Respect the notch / status-bar inset in standalone PWA and native shells.
-          paddingTop: 'env(safe-area-inset-top, 0px)',
-          zIndex: 10,
-          background: 'rgba(250,250,248,0.92)',
-          backdropFilter: 'blur(8px)',
-          borderBottom: '1px solid var(--line)',
-        }}
-      >
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 'var(--s3)',
-            padding: '10px var(--s4)',
-            maxWidth: 'var(--max-w)',
-            margin: '0 auto',
-            width: '100%',
-          }}
-        >
-          <h1
-            style={{
-              fontFamily: 'var(--font-display)',
-              fontSize: 19,
-              fontWeight: 700,
-              letterSpacing: '-0.02em',
-              flex: 1,
-            }}
-          >
-            KARMA
-          </h1>
-
-          {/* Live karma — tap for the ledger. */}
-          <a
-            href="#/karma"
-            aria-label={`Your karma is ${user.karma} of 100. View your ledger.`}
-            style={{ display: 'flex', alignItems: 'center', gap: 6, textDecoration: 'none' }}
-          >
-            <KarmaRing value={user.karma} size={34} />
-          </a>
-
-          <button
-            type="button"
-            onClick={logout}
-            aria-label="Sign out"
-            style={{
-              minHeight: 36,
-              minWidth: 36,
-              border: '1px solid var(--line-strong)',
-              borderRadius: 'var(--r-input)',
-              background: 'var(--surface)',
-              cursor: 'pointer',
-              fontSize: 14,
-            }}
-          >
-            ⎋
-          </button>
-        </div>
-      </header>
-
-      {/* ── Main ───────────────────────────────────────────────── */}
-      <main
-        id="main"
-        tabIndex={-1}
-        style={{
-          flex: 1,
-          width: '100%',
-          maxWidth: 'var(--max-w)',
-          margin: '0 auto',
-          padding: 'var(--s4) var(--s4) calc(var(--nav-h) + var(--s5))',
-        }}
-      >
-        {route === 'feed' && <Feed />}
-        {route === 'book' && <Book />}
-        {route === 'gigs' && <Gigs />}
-        {route === 'karma' && <Karma />}
-        {route === 'profile' && <Profile />}
-      </main>
-
-      {/* ── Bottom navigation. The ✚ is the dual-intent surface: ──
-          one button, two verbs, no role selection, no wall. */}
-      <nav
-        aria-label="Primary"
-        style={{
-          position: 'fixed',
-          bottom: 0,
-          left: 0,
-          right: 0,
-          zIndex: 10,
-          background: 'rgba(250,250,248,0.96)',
-          backdropFilter: 'blur(8px)',
-          borderTop: '1px solid var(--line)',
-          paddingBottom: 'env(safe-area-inset-bottom, 0px)',
-        }}
-      >
-        <ul
-          style={{
-            listStyle: 'none',
-            margin: 0,
-            padding: '6px var(--s2)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-around',
-            maxWidth: 'var(--max-w)',
-            marginInline: 'auto',
-          }}
-        >
-          {NAV.map((item) => {
-            const isActive = route === item.id
-            const isCreate = item.id === 'book'
-            return (
-              <li key={item.id} style={{ flex: isCreate ? '0 0 auto' : 1 }}>
-                <a
-                  href={`#/${item.id}`}
-                  aria-current={isActive ? 'page' : undefined}
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    gap: 2,
-                    minHeight: 48,
-                    minWidth: 48,
-                    padding: isCreate ? 0 : '6px 4px',
-                    borderRadius: 'var(--r-input)',
-                    textDecoration: 'none',
-                    color: isActive ? 'var(--violet)' : 'var(--text-muted)',
-                    fontSize: 11,
-                    fontWeight: isActive ? 700 : 500,
-                  }}
-                >
-                  {isCreate ? (
-                    <span
-                      aria-hidden="true"
-                      style={{
-                        width: 46,
-                        height: 46,
-                        borderRadius: 'var(--r-pill)',
-                        background: isActive ? 'var(--violet-ink)' : 'var(--violet)',
-                        color: '#fff',
-                        display: 'grid',
-                        placeItems: 'center',
-                        fontSize: 22,
-                        fontWeight: 300,
-                        lineHeight: 1,
-                      }}
-                    >
-                      +
-                    </span>
-                  ) : (
-                    <span aria-hidden="true" style={{ fontSize: 20, lineHeight: 1.2 }}>
-                      {item.glyph}
-                    </span>
-                  )}
-                  {!isCreate && <span>{item.label}</span>}
-                  {isCreate && <span className="sr-only">{item.label}</span>}
-                </a>
-              </li>
-            )
-          })}
-        </ul>
-      </nav>
-    </div>
-  )
+/** Cutroom AI opens as the product's primary experience; KARMA remains accessible at /karma. */
+export function App() {
+  const isKarma = window.location.pathname === '/karma' || window.location.hash.startsWith('#/karma')
+  return isKarma ? <KarmaApp /> : <Studio />
 }

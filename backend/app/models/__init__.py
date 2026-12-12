@@ -18,6 +18,7 @@ from app.models.messaging import (
 )
 from app.models.payments import GigPayment, StripeWebhookEvent
 from app.models.social import Comment, Like, Post, PostKind
+from app.models.video import ProjectStatus, VideoEditorProfile, VideoProject, VideoProjectAsset, VideoProjectMember, VideoReviewNote
 from app.models.trust import (
     Dispute,
     LedgerEntry,
@@ -59,6 +60,7 @@ __all__ = [
     "MediaObject",
     "Post",
     "PostKind",
+    "ProjectStatus",
     "Review",
     "SafetyIncident",
     "ServiceCategory",
@@ -67,5 +69,10 @@ __all__ = [
     "User",
     "VerificationSubmission",
     "Wallet",
+    "VideoEditorProfile",
+    "VideoProject",
+    "VideoProjectAsset",
+    "VideoProjectMember",
+    "VideoReviewNote",
     "WorkerProfile",
 ]

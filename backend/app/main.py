@@ -33,6 +33,7 @@ from app.routers import (
     payments,
     realtime,
     trust,
+    video,
 )
 from app.services.bitchat import cleanup_forever
 from app.services.geocoding import geocoder
@@ -128,6 +129,7 @@ for _router in (
     media.router,
     trust.router,
     trust.admin,
+    video.router,
     payments.router,
     bitchat.router,
     realtime.router,
